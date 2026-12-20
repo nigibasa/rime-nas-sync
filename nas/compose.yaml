@@ -1,0 +1,18 @@
+services:
+  sync:
+    build: .
+    restart: unless-stopped
+    user: "${NAS_UID:-0}:${NAS_GID:-0}"
+    environment:
+      NAS_HOST: "${NAS_HOST:?Set NAS_HOST in .env to the fixed private IPv4 address of the NAS}"
+      NAS_PORT: "${NAS_PORT:-18443}"
+    ports:
+      - "${NAS_HOST}:${NAS_PORT:-18443}:${NAS_PORT:-18443}/tcp"
+    volumes:
+      - ./data:/data
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 32
+    mem_limit: 512m

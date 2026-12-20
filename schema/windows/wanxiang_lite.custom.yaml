@@ -1,0 +1,5 @@
+patch:
+  grammar: null
+  "translator/user_dict": wanxiang_lite
+  "engine/processors/@7": selector
+  "engine/processors/@9": speller

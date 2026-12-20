@@ -1,0 +1,5 @@
+patch:
+  grammar: null
+  "translator/user_dict": wanxiang_lite
+  "engine/filters/+":
+    - lua_filter@*candidate_preview

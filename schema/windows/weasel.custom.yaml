@@ -1,0 +1,13 @@
+patch:
+  "style/horizontal": true
+  "style/inline_preedit": true
+  "style/color_scheme": metroblue
+  "style/color_scheme_dark": metroblue
+  "style/display_tray_icon": false
+  "style/font_point": 12
+  "style/layout/candidate_spacing": 30
+  "style/layout/hilite_padding": 12
+  "style/layout/margin_x": 12
+  "style/layout/margin_y": 10
+  "style/layout/round_corner": 0
+  show_notifications: false

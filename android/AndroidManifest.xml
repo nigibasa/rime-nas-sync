@@ -1,0 +1,28 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.github.nigibasa.rimesync" android:versionCode="1" android:versionName="1.0.0">
+<uses-sdk android:minSdkVersion="29" android:targetSdkVersion="35"/>
+<uses-permission android:name="android.permission.INTERNET"/>
+<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+<uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+<uses-permission android:name="com.osfans.trime.naslite.permission.REQUEST_MERGE"/>
+<queries><provider android:authorities="com.osfans.trime.naslite.provider"/><provider android:authorities="com.osfans.trime.mergealerts.provider"/><provider android:authorities="com.osfans.trime.provider"/></queries>
+<application android:label="Rime 词库同步" android:allowBackup="false" android:usesCleartextTraffic="false" android:theme="@android:style/Theme.Material.Light.NoActionBar">
+<activity android:name=".Main" android:exported="true">
+ <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.INFO"/></intent-filter>
+ <intent-filter><action android:name="android.intent.action.APPLICATION_PREFERENCES"/><category android:name="android.intent.category.DEFAULT"/></intent-filter>
+ <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES"/><category android:name="android.intent.category.DEFAULT"/></intent-filter>
+</activity>
+<activity-alias android:name=".Desktop" android:targetActivity=".Main" android:enabled="true" android:exported="true" android:label="Rime 词库同步">
+ <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+</activity-alias>
+<service android:name=".SettingsTile" android:label="词库同步设置" android:icon="@android:drawable/ic_menu_preferences" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE" android:exported="true">
+ <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE"/></intent-filter>
+</service>
+<receiver android:name=".HomeWifi" android:exported="false">
+<intent-filter>
+<action android:name="android.intent.action.BOOT_COMPLETED"/>
+<action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+</intent-filter>
+</receiver>
+<service android:name=".Worker" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="true"/>
+</application></manifest>

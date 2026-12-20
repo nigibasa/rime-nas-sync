@@ -1,0 +1,6 @@
+.env
+data/
+*.rimepair
+*.key
+*.crt
+__pycache__/

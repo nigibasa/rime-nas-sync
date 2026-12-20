@@ -1,0 +1,123 @@
+name: Test Android and NAS release
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  nas:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Build isolated Docker Compose service and test API
+        run: |
+          set -eu
+          git clone --quiet --depth 1 --branch v1.0.0 https://github.com/nigibasa/rime-nas-sync.git code
+          cd code/nas
+          python3 -B test_sync.py
+          export NAS_HOST=10.0.2.2
+          docker compose build
+          docker compose run -d --no-deps --name rime-test sync
+          trap 'docker stop rime-test >/dev/null || true' EXIT
+          for i in {1..30}; do
+            if docker exec rime-test test -s /data/pairing/phone.rimepair; then break; fi
+            sleep 1
+          done
+          docker exec rime-test test -s /data/pairing/pc.rimepair
+          docker exec rime-test test -s /data/pairing/phone.rimepair
+          docker exec -i rime-test python - <<'PY'
+          import socket, ssl
+          ip=socket.gethostbyname(socket.gethostname())
+          ctx=ssl.create_default_context(cafile='/data/private/server.crt')
+          with ctx.wrap_socket(socket.create_connection((ip,18443),5), server_hostname='10.0.2.2') as s:
+              s.sendall(b'GET /ready HTTP/1.1\r\nHost: test\r\nConnection: close\r\n\r\n')
+              assert b' 200 ' in s.recv(2048)
+          print("Docker TLS readiness passed")
+          PY
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - name: Verify APK signatures and public release checksums
+        run: |
+          set -eu
+          base=https://github.com/nigibasa/rime-nas-sync/releases/download/v1.0.0
+          tools=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          for role in keyboard helper; do
+            curl -fsSL --retry 3 -o "$role.apk" "$base/rime-nas-$role-v1.0.0.apk"
+            "$tools" verify --print-certs "$role.apk" | grep -F '91e79fa100d2c67a47fd363618406631b0c457bd1e7e4114b50fa3722a694ce1'
+          done
+          echo 'ec1d16d687c54c361d41dc5f255ffcdc9e2d58f1bf3ee1c36494bd081fab0dfa  keyboard.apk' | sha256sum -c -
+          echo 'ba59aa3112cb936b882c824f47944f379406a9cd658711a213b7befdcc578420  helper.apk' | sha256sum -c -
+      - name: Boot a disposable Android 15 device
+        run: |
+          set -eu
+          sudo setfacl -m u:"$(id -un)":rw /dev/kvm || sudo chown "$(id -u)" /dev/kvm
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          export ANDROID_USER_HOME="$HOME/.android"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          image="system-images;android-35;google_apis;x86_64"
+          sdkmanager --install "emulator" "platform-tools" "$image" > "$RUNNER_TEMP/sdk.log"
+          echo no | avdmanager create avd -n smoke -k "$image" -d pixel_5 --path "$ANDROID_AVD_HOME/smoke.avd" --force
+          test -s "$ANDROID_AVD_HOME/smoke.avd/config.ini"
+          printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-35\n' "$ANDROID_AVD_HOME/smoke.avd" > "$ANDROID_AVD_HOME/smoke.ini"
+          emulator -list-avds | grep -Fx smoke
+          adb start-server
+          nohup emulator -avd smoke -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader -no-metrics > "$RUNNER_TEMP/emulator.log" 2>&1 < /dev/null &
+          pid=$!
+          for attempt in {1..70}; do
+            if ! kill -0 "$pid" 2>/dev/null; then tail -50 "$RUNNER_TEMP/emulator.log"; exit 1; fi
+            if adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1; then break; fi
+            sleep 3
+          done
+          adb shell getprop sys.boot_completed | grep -q 1 || { tail -50 "$RUNNER_TEMP/emulator.log"; exit 1; }
+          adb shell input keyevent 82
+      - name: Install keyboard and helper and activate the input method
+        run: |
+          set -eu
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          pkg=com.osfans.trime.naslite
+          helper=io.github.nigibasa.rimesync
+          ime="$pkg/com.osfans.trime.ime.core.TrimeInputMethodService"
+          adb install --no-streaming -g keyboard.apk
+          adb install --no-streaming -g helper.apk
+          adb shell ime list -a -s | grep -F "$ime"
+          adb shell ime enable "$ime"
+          adb shell ime set "$ime"
+          adb shell am start -W -n "$pkg/com.osfans.trime.MainLauncherAlias" | grep -F 'Status: ok'
+          adb shell am start -W -n "$helper/.Main" | grep -F 'Status: ok'
+          adb shell settings get secure default_input_method | grep -F "$ime"
+          path="/sdcard/Android/data/$pkg/files/rime"
+          for i in {1..75}; do
+            if adb shell test -s "$path/build/wanxiang_t9.schema.yaml"; then break; fi
+            sleep 2
+          done
+          adb shell test -s "$path/default.custom.yaml"
+          adb shell test -s "$path/build/wanxiang_t9.schema.yaml"
+          adb shell pidof "$pkg"
+          adb shell pidof "$helper"
+          if adb logcat -d -b crash | grep -E 'com.osfans.trime.naslite|io.github.nigibasa.rimesync'; then exit 1; fi
+          echo "Both apps started and Wanxiang nine-key schema deployed"
+      - name: Exercise Android transport against an isolated NAS service
+        run: |
+          set -eu
+          git clone --quiet --depth 1 --branch v1.0.0 https://github.com/nigibasa/rime-nas-sync.git code
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          tools=$(dirname "$(find "$ANDROID_HOME/build-tools" -name d8 | sort -V | tail -1)")
+          plat="$ANDROID_HOME/platforms/android-35/android.jar"
+          mkdir classes
+          javac --release 8 -encoding UTF-8 -cp "$plat" -d classes code/android/Transport.java code/checks/PhoneProbe.java
+          "$tools/d8" --min-api 29 --lib "$plat" --output probe.jar $(find classes -name '*.class')
+          python3 -B code/checks/emulator_service.py &
+          service=$!
+          trap 'kill "$service" || true' EXIT
+          for i in {1..20}; do test -f "$RUNNER_TEMP/emulator-nas/test-ready" && break; sleep 1; done
+          adb push probe.jar /data/local/tmp/probe.jar
+          adb shell chmod 444 /data/local/tmp/probe.jar
+          adb push "$RUNNER_TEMP/emulator-nas/pairing/phone.rimepair" /data/local/tmp/phone.rimepair
+          adb shell CLASSPATH=/data/local/tmp/probe.jar app_process /system/bin io.github.nigibasa.rimesync.PhoneProbe /data/local/tmp/phone.rimepair
+          test -s "$RUNNER_TEMP/emulator-nas/snapshots/phone.txt"
+      - name: Stop emulator
+        if: always()
+        run: '"$ANDROID_HOME/platform-tools/adb" emu kill || true'

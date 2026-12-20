@@ -6,12 +6,14 @@
 
 | 设备 | 下载 | 用途 |
 | --- | --- | --- |
-| NAS | [Docker 部署包](https://github.com/nigibasa/rime-nas-sync/releases/download/v1.0.0/rime-nas-docker-v1.0.0.zip) | 生成两份配对文件，保存双方快照和历史 |
-| Windows 10 / 11 | [小狼毫方案与同步工具](https://github.com/nigibasa/rime-nas-sync/releases/download/v1.0.0/rime-nas-windows-v1.0.0.zip) | 安装万象全拼、横排九候选，设置登录及定时同步 |
-| Android 10 及以上 | [① 同文·万象九键 APK](https://github.com/nigibasa/rime-nas-sync/releases/download/v1.0.0/rime-nas-keyboard-v1.0.0.apk) | 离线键盘，预装九键、全拼和独立合并失败提醒 |
-| 同一部手机 | [② Rime 词库同步 APK](https://github.com/nigibasa/rime-nas-sync/releases/download/v1.0.0/rime-nas-helper-v1.0.0.apk) | 连接自己的 NAS，只需授权同文的同步子目录 |
+| NAS | [Docker 部署包](https://github.com/nigibasa/rime-nas-sync/releases/download/v1.0.1/rime-nas-docker-v1.0.1.zip) | 生成两份配对文件，保存双方快照和历史 |
+| Windows 10 / 11 | [小狼毫方案与同步工具](https://github.com/nigibasa/rime-nas-sync/releases/download/v1.0.1/rime-nas-windows-v1.0.1.zip) | 安装万象全拼、横排九候选，设置登录及定时同步 |
+| Android 10 及以上 | [① 同文·万象九键 APK](https://github.com/nigibasa/rime-nas-sync/releases/download/v1.0.1/rime-nas-keyboard-v1.0.1.apk) | 离线键盘，预装九键、全拼和独立合并失败提醒 |
+| 同一部手机 | [② Rime 词库同步 APK](https://github.com/nigibasa/rime-nas-sync/releases/download/v1.0.1/rime-nas-helper-v1.0.1.apk) | 连接自己的 NAS，只需授权同文的同步子目录 |
 
-[发布页及 SHA-256](https://github.com/nigibasa/rime-nas-sync/releases/tag/v1.0.0) · [源码与构建](BUILD.md) · [许可与来源](NOTICE.md)
+[发布页及 SHA-256](https://github.com/nigibasa/rime-nas-sync/releases/tag/v1.0.1) · [源码与构建](BUILD.md) · [许可与来源](NOTICE.md)
+
+v1.0.1 修复了 NAS 在拒绝无效凭据时可能提前断开连接的问题。两个 APK 与 v1.0.0 使用完全相同的签名和内容，已安装预览版的用户只需更新 NAS 服务。更新前请保留原来的 .env 和 data 目录。
 
 ## 首次配置
 

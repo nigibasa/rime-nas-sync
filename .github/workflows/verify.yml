@@ -12,7 +12,7 @@ jobs:
       - name: Build isolated Docker Compose service and test API
         run: |
           set -eu
-          git clone --quiet --depth 1 --branch v1.0.0 https://github.com/nigibasa/rime-nas-sync.git code
+          git clone --quiet --depth 1 --branch v1.0.1 https://github.com/nigibasa/rime-nas-sync.git code
           cd code/nas
           python3 -B test_sync.py
           export NAS_HOST=10.0.2.2
@@ -41,10 +41,10 @@ jobs:
       - name: Verify APK signatures and public release checksums
         run: |
           set -eu
-          base=https://github.com/nigibasa/rime-nas-sync/releases/download/v1.0.0
+          base=https://github.com/nigibasa/rime-nas-sync/releases/download/v1.0.1
           tools=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
           for role in keyboard helper; do
-            curl -fsSL --retry 3 -o "$role.apk" "$base/rime-nas-$role-v1.0.0.apk"
+            curl -fsSL --retry 3 -o "$role.apk" "$base/rime-nas-$role-v1.0.1.apk"
             "$tools" verify --print-certs "$role.apk" | grep -F '91e79fa100d2c67a47fd363618406631b0c457bd1e7e4114b50fa3722a694ce1'
           done
           echo 'ec1d16d687c54c361d41dc5f255ffcdc9e2d58f1bf3ee1c36494bd081fab0dfa  keyboard.apk' | sha256sum -c -
@@ -102,7 +102,7 @@ jobs:
       - name: Exercise Android transport against an isolated NAS service
         run: |
           set -eu
-          git clone --quiet --depth 1 --branch v1.0.0 https://github.com/nigibasa/rime-nas-sync.git code
+          git clone --quiet --depth 1 --branch v1.0.1 https://github.com/nigibasa/rime-nas-sync.git code
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           tools=$(dirname "$(find "$ANDROID_HOME/build-tools" -name d8 | sort -V | tail -1)")
           plat="$ANDROID_HOME/platforms/android-35/android.jar"

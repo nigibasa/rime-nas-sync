@@ -186,16 +186,29 @@ class Handler(BaseHTTPRequestHandler):
         if data:
             self.wfile.write(data)
 
+    def forbidden(self):
+        self.reply(403)
+        # A rejected PUT may still have a TLS record in flight. Closing with
+        # unread data can reset the TCP connection before the peer sees 403.
+        # Never parse or save rejected content. Bound both the read and time.
+        size = self.headers.get("Content-Length", "")
+        if self.command == "PUT" and re.fullmatch("[0-9]{1,5}", size) and int(size) <= 65536:
+            self.connection.settimeout(0.5)
+            try:
+                self.rfile.read1(int(size))
+            except OSError:
+                pass
+
     def exchange(self):
         if self.command == "GET" and self.path == "/ready":
             return self.reply(200, b"ok")
         headers = self.headers.get_all("Authorization", [])
         if len(headers) != 1 or self.path != "/v1/lexicon":
-            return self.reply(403)
+            return self.forbidden()
         presented = digest(headers[0].encode())
         role = next((k for k in ROLES if secrets.compare_digest(self.server.auth[k], presented)), None)
         if not role:
-            return self.reply(403)
+            return self.forbidden()
         peer = "pc" if role == "phone" else "phone"
         store = self.server.store
         if self.command == "GET":

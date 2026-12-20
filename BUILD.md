@@ -1,6 +1,6 @@
-# v1.0.0 构建与验证
+# v1.0.1 构建与验证
 
-项目根目录提供构建入口。安装包下载见 [Releases](https://github.com/nigibasa/rime-nas-sync/releases/tag/v1.0.0)。本项目的应用、工具和服务由不同进程组成，分别打包。
+项目根目录提供构建入口。安装包下载见 [Releases](https://github.com/nigibasa/rime-nas-sync/releases/tag/v1.0.1)。本项目的应用、工具和服务由不同进程组成，分别打包。
 
 ## 准备方案
 
@@ -21,7 +21,7 @@ cd trime-nas
 gradle :app:assembleRelease
 ```
 
-键盘工程基于 [Trime Merge Alerts v1.0.1 的对应源码](https://github.com/nigibasa/trime-merge-alerts/releases/download/v1.0.1/trime-merge-alerts-v1.0.1-source.zip)。脚本会校验下载文件并应用本仓库的增量修改。发布页的 `rime-nas-source-v1.0.0.zip` 还包含构建使用的基础源码 ZIP 及两份方案 ZIP，解压到项目根目录后可以跳过方案生成。若使用自行制作的方案，请检查其内容后自行更新 prepare.py 中的预置摘要。请保留 [原生引擎与数据的来源说明](https://github.com/nigibasa/trime-merge-alerts/blob/v1.0.1/android/notices/README.md)。如需修改原生代码，可参照[对应源码获取和编译步骤](https://github.com/nigibasa/trime-merge-alerts/blob/v1.0.1/android/BUILD.md)。
+键盘工程基于 [Trime Merge Alerts v1.0.1 的对应源码](https://github.com/nigibasa/trime-merge-alerts/releases/download/v1.0.1/trime-merge-alerts-v1.0.1-source.zip)。脚本会校验下载文件并应用本仓库的增量修改。发布页的 `rime-nas-source-v1.0.1.zip` 还包含构建使用的基础源码 ZIP 及两份方案 ZIP，解压到项目根目录后可以跳过方案生成。若使用自行制作的方案，请检查其内容后自行更新 prepare.py 中的预置摘要。请保留 [原生引擎与数据的来源说明](https://github.com/nigibasa/trime-merge-alerts/blob/v1.0.1/android/notices/README.md)。如需修改原生代码，可参照[对应源码获取和编译步骤](https://github.com/nigibasa/trime-merge-alerts/blob/v1.0.1/android/BUILD.md)。
 
 对 `dist/helper-unsigned.apk` 和 `trime-nas/app/build/outputs/apk/release/app-release-unsigned.apk` 使用 Android SDK apksigner 与自己的同一把密钥签名。配套键盘只允许同签名的助手请求额外合并。重签名版本不能覆盖原签名安装。请勿提交签名密钥。
 
